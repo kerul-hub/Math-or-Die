@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Lompat Batu Janjang v3 — Aritmetik & Geometri</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  body {
+    background: #070b14;
+    color: #f8fafc;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    overflow: hidden;
+  }
+  .wrap {
+    position: relative;
+    width: 100%;
+    max-width: 960px;
+    aspect-ratio: 16 / 10;
+    min-height: 520px;
+    max-height: 92vh;
+    border-radius: 20px;
+    overflow: hidden;
+    border: 2px solid rgba(148, 163, 184, 0.28);
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+    background: #0b132b;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: manipulation;
+  }
+  .mute-btn {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    z-index: 20;
+    background: rgba(15, 23, 42, 0.78);
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.42);
+    border-radius: 10px;
+    padding: 6px 11px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .mute-btn:hover { border-color: #7dd3fc; background: rgba(30, 41, 59, 0.92); }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    background: radial-gradient(circle at 50% 35%, rgba(15, 23, 42, 0.72), rgba(7, 11, 20, 0.92));
+    backdrop-filter: blur(5px);
+    z-index: 10;
+  }
+  .overlay.hidden { display: none; }
+  .pill {
+    display: inline-block;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.5);
+    color: #7dd3fc;
+    margin-bottom: 10px;
+  }
+  h1 {
+    font-size: clamp(1.7rem, 3.6vw, 2.55rem);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    background: linear-gradient(90deg, #e0f2fe, #38bdf8, #c084fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+  .sub {
+    max-width: 560px;
+    color: #cbd5e1;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    margin-bottom: 18px;
+  }
+  .levels {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .lvl-btn {
+    background: rgba(30, 41, 59, 0.9);
+    color: #e2e8f0;
+    border: 2px solid rgba(148, 163, 184, 0.35);
+    padding: 9px 16px;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .lvl-btn:hover { transform: translateY(-2px); border-color: #7dd3fc; }
+  .lvl-btn.active {
+    background: linear-gradient(135deg, #0284c7, #4f46e5);
+    border-color: #bae6fd;
+    color: #ffffff;
+    box-shadow: 0 6px 20px rgba(14, 165, 233, 0.35);
+  }
+  .cta {
+    background: linear-gradient(90deg, #0ea5e9, #8b5cf6, #ec4899);
+    color: #ffffff;
+    border: none;
+    padding: 13px 34px;
+    border-radius: 14px;
+    font-size: 1.05rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 12px 28px rgba(139, 92, 246, 0.4);
+    transition: transform 0.12s ease, opacity 0.15s ease;
+  }
+  .cta:hover { transform: translateY(-2px) scale(1.02); opacity: 0.95; }
+  .keys {
+    margin-top: 14px;
+    font-size: 0.8rem;
+    color: #94a3b8;
+  }
+  .stats-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin: 12px 0 20px;
+  }
+  .stat-card {
+    background: rgba(30, 41, 59, 0.88);
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    border-radius: 12px;
+    padding: 10px 16px;
+    min-width: 118px;
+  }
+  .stat-val { font-size: 1.35rem; font-weight: 900; color: #38bdf8; }
+  .stat-lbl { font-size: 0.75rem; color: #cbd5e1; margin-top: 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <canvas id="gameCanvas" width="960" height="600"></canvas>
+  <button class="mute-btn" id="muteBtn" type="button" aria-label="Tukar bunyi">Bunyi: Hidup</button>
+
+  <div id="startOverlay" class="overlay">
+    <span class="pill">Platformer Matematik • Janjang Aritmetik & Geometri</span>
+    <h1>Lompat Batu Janjang</h1>
+    <p class="sub">Lompat dari satu pulau batu terapung ke batu seterusnya dengan memilih sebutan pola yang tepat sebelum masa tamat. Setiap 5 lompatan, <strong>Raksasa Bos</strong> muncul dengan gegaran gaung!</p>
+    <div class="levels" id="levelButtons">
+      <button class="lvl-btn active" data-level="int">Nombor Bulat</button>
+      <button class="lvl-btn" data-level="neg">Nombor Negatif</button>
+      <button class="lvl-btn" data-level="frac">Pecahan</button>
+    </div>
+    <button class="cta" id="startBtn">Mula Larian</button>
+    <div class="keys">Kawalan: Klik / sentuh batu terapung, tekan <strong>1</strong>, <strong>2</strong>, <strong>3</strong>, atau <strong>M</strong> untuk senyap</div>
+  </div>
+
+  <div id="endOverlay" class="overlay hidden">
+    <span class="pill" id="endPill">Tamat Larian</span>
+    <h1 id="endHeading">Raksasa Berjaya Mengejar!</h1>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-val" id="endScore">0</div><div class="stat-lbl">Skor Akhir</div></div>
+      <div class="stat-card"><div class="stat-val" id="endCombo">0x</div><div class="stat-lbl">Kombo Tertinggi</div></div>
+      <div class="stat-card"><div class="stat-val" id="endStep">1</div><div class="stat-lbl">Lompatan</div></div>
+    </div>
+    <button class="cta" id="restartBtn">Main Semula</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var canvas = document.getElementById("gameCanvas");
+  var ctx = canvas.getContext("2d");
+  var W = 960;
+  var H = 600;
+
+  var startOverlay = document.getElementById("startOverlay");
+  var endOverlay = document.getElementById("endOverlay");
+  var muteBtn = document.getElementById("muteBtn");
+
+  var sfx = (function () {
+    var audioCtx = null;
+    var muted = false;
+
+    function ensureCtx() {
+      if (muted) return null;
+      if (!audioCtx) {
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(function () {});
+      }
+      return audioCtx;
+    }
+
+    function softTone(freqStart, freqEnd, duration, peakGain, type, delay) {
+      var ac = ensureCtx();
+      if (!ac) return;
+      var t0 = ac.currentTime + (delay || 0);
+      var osc = ac.createOscillator();
+      var gain = ac.createGain();
+      var filter = ac.createBiquadFilter();
+
+      osc.type = type || "sine";
+      osc.frequency.setValueAtTime(freqStart, t0);
+      if (freqEnd && freqEnd !== freqStart) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), t0 + duration);
+      }
+
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(1400, t0);
+
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(peakGain, t0 + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ac.destination);
+
+      osc.start(t0);
+      osc.stop(t0 + duration + 0.02);
+    }
+
+    return {
+      isMuted: function () { return muted; },
+      toggleMute: function () {
+        muted = !muted;
+        return muted;
+      },
+      unlock: function () { ensureCtx(); },
+      click: function () {
+        softTone(520, 620, 0.055, 0.028, "sine", 0);
+      },
+      jump: function (combo) {
+        var semitoneBoost = Math.min(combo, 6) * 28;
+        softTone(310 + semitoneBoost, 560 + semitoneBoost, 0.14, 0.045, "sine", 0);
+        if (combo >= 2) {
+          softTone(660 + semitoneBoost, 880 + semitoneBoost, 0.16, 0.032, "triangle", 0.075);
+        }
+      },
+      wrong: function () {
+        softTone(240, 155, 0.18, 0.042, "triangle", 0);
+        softTone(185, 130, 0.2, 0.032, "sine", 0.06);
+      },
+      bossCue: function () {
+        softTone(196, 175, 0.26, 0.038, "triangle", 0);
+        softTone(147, 131, 0.32, 0.035, "sine", 0.14);
+      },
+      gameOver: function () {
+        softTone(330, 294, 0.18, 0.036, "sine", 0);
+        softTone(262, 220, 0.28, 0.036, "sine", 0.15);
+      }
+    };
+  })();
+
+  muteBtn.addEventListener("click", function () {
+    var m = sfx.toggleMute();
+    muteBtn.textContent = m ? "Bunyi: Senyap" : "Bunyi: Hidup";
+    if (!m) sfx.click();
+  });
+
+  var state = {
+    mode: "menu",
+    level: "int",
+    score: 0,
+    combo: 0,
+    maxCombo: 0,
+    lives: 3,
+    step: 1,
+    monsterGap: 145,
+    targetGap: 145,
+    timeLimit: 9.2,
+    timeLeft: 9.2,
+    shake: 0,
+    flashAlpha: 0,
+    flashColor: "#38bdf8",
+    feedback: "",
+    feedbackTimer: 0,
+    hoveredIdx: -1,
+    locked: false,
+    question: null,
+    stones: [],
+    particles: [],
+    floatingTexts: [],
+    stars: [],
+    clouds: [],
+    time: 0,
+    jumpAnim: null
+  };
+
+  for (var s = 0; s < 75; s++) {
+    state.stars.push({
+      x: Math.random() * W,
+      y: Math.random() * (H * 0.62),
+      r: 0.7 + Math.random() * 1.9,
+      p: Math.random() * Math.PI * 2
+    });
+  }
+  for (var c = 0; c < 7; c++) {
+    state.clouds.push({
+      x: Math.random() * (W + 240) - 120,
+      y: 70 + Math.random() * 210,
+      w: 110 + Math.random() * 120,
+      h: 28 + Math.random() * 22,
+      spd: 10 + Math.random() * 14
+    });
+  }
+
+  document.querySelectorAll(".lvl-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      sfx.click();
+      document.querySelectorAll(".lvl-btn").forEach(function (b) { b.classList.remove("active"); });
+      btn.classList.add("active");
+      state.level = btn.getAttribute("data-level");
+    });
+  });
+
+  document.getElementById("startBtn").addEventListener("click", startGame);
+  document.getElementById("restartBtn").addEventListener("click", startGame);
+
+  function gcd(a, b) {
+    a = Math.abs(a);
+    b = Math.abs(b);
+    while (b !== 0) {
+      var t = b;
+      b = a % b;
+      a = t;
+    }
+    return a || 1;
+  }
+
+  function formatFrac(num, den) {
+    if (den < 0) { num = -num; den = -den; }
+    var g = gcd(num, den);
+    num = num / g;
+    den = den / g;
+    if (den === 1) return String(num);
+    return num + "/" + den;
+  }
+
+  function pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function shuffle(arr) {
+    var out = arr.slice();
+    for (var i = out.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = out[i];
+      out[i] = out[j];
+      out[j] = tmp;
+    }
+    return out;
+  }
+
+  function generateQuestion() {
+    var isBoss = state.step % 5 === 0;
+    var kind = Math.random() < 0.5 ? "AP" : "GP";
+    var terms = [];
+    var answerText = "";
+    var distractors = [];
+    var explain = "";
+
+    if (state.level === "frac") {
+      if (kind === "AP") {
+        var den = pick([2, 3, 4, 5]);
+        var aNum = pick([1, 2, 3, 5]);
+        var dNum = pick([1, 2, 3]);
+        var count = isBoss ? 5 : 4;
+        for (var i = 0; i < count; i++) terms.push(formatFrac(aNum + i * dNum, den));
+        var targetNum = aNum + count * dNum;
+        answerText = formatFrac(targetNum, den);
+        distractors = [formatFrac(targetNum + dNum, den), formatFrac(Math.max(1, targetNum - 1), den)];
+        explain = "d = " + formatFrac(dNum, den);
+      } else {
+        var rDen = pick([2, 3]);
+        var startNum = pick([1, 2, 3, 4]);
+        var gCount = isBoss ? 4 : 3;
+        for (var j = 0; j < gCount; j++) terms.push(formatFrac(startNum, Math.pow(rDen, j)));
+        answerText = formatFrac(startNum, Math.pow(rDen, gCount));
+        distractors = [
+          formatFrac(startNum, Math.pow(rDen, gCount - 1) * (rDen + 1)),
+          formatFrac(startNum, Math.pow(rDen, gCount + 1))
+        ];
+        explain = "r = 1/" + rDen;
+      }
+    } else if (state.level === "neg") {
+      if (kind === "AP") {
+        var a = pick([-12, -9, -6, -4, 3, 7]);
+        var diff = pick([-5, -4, -3, 4, 6]);
+        var len = isBoss ? 5 : 4;
+        for (var k = 0; k < len; k++) terms.push(String(a + k * diff));
+        var ans = a + len * diff;
+        answerText = String(ans);
+        distractors = [String(ans + diff), String(ans - diff)];
+        explain = "d = " + diff;
+      } else {
+        var gStart = pick([-3, -2, 2, 3]);
+        var ratio = pick([-2, -3]);
+        var gLen = isBoss ? 4 : 3;
+        for (var m = 0; m < gLen; m++) terms.push(String(gStart * Math.pow(ratio, m)));
+        var gAns = gStart * Math.pow(ratio, gLen);
+        answerText = String(gAns);
+        distractors = [String(-gAns), String(gStart * Math.pow(ratio, gLen - 1) + ratio)];
+        explain = "r = " + ratio;
+      }
+    } else {
+      if (kind === "AP") {
+        var a0 = pick([2, 3, 5, 7, 10]);
+        var d0 = pick([3, 4, 5, 6, 7]);
+        var l0 = isBoss ? 5 : 4;
+        for (var p = 0; p < l0; p++) terms.push(String(a0 + p * d0));
+        var ans0 = a0 + l0 * d0;
+        answerText = String(ans0);
+        distractors = [String(ans0 + d0), String(ans0 - d0 + 1)];
+        explain = "d = +" + d0;
+      } else {
+        var g0 = pick([2, 3, 4]);
+        var r0 = pick([2, 3]);
+        var gl0 = isBoss ? 4 : 3;
+        for (var q = 0; q < gl0; q++) terms.push(String(g0 * Math.pow(r0, q)));
+        var gAns0 = g0 * Math.pow(r0, gl0);
+        answerText = String(gAns0);
+        distractors = [String(gAns0 - r0), String(g0 * Math.pow(r0, gl0 - 1) * (r0 + 1))];
+        explain = "r = ×" + r0;
+      }
+    }
+
+    var opts = [answerText];
+    distractors.forEach(function (d) {
+      if (opts.indexOf(d) === -1) opts.push(d);
+    });
+    while (opts.length < 3) opts.push(String(opts.length + 13));
+
+    return {
+      isBoss: isBoss,
+      kind: kind,
+      terms: terms,
+      answer: answerText,
+      options: shuffle(opts),
+      explain: explain
+    };
+  }
+
+  function setupRound() {
+    state.locked = false;
+    state.jumpAnim = null;
+    state.question = generateQuestion();
+    if (state.question.isBoss) {
+      sfx.bossCue();
+    }
+    var baseTime = state.question.isBoss ? 7.6 : 9.4;
+    var bonus = Math.min(state.combo * 0.32, 2.8);
+    state.timeLimit = Math.max(4.3, baseTime - bonus);
+    state.timeLeft = state.timeLimit;
+
+    var baseXs = [435, 635, 825];
+    var baseYs = [420, 368, 420];
+    state.stones = state.question.options.map(function (val, idx) {
+      return {
+        idx: idx,
+        label: val,
+        x: baseXs[idx],
+        y: baseYs[idx],
+        w: 152,
+        h: 72,
+        bobPhase: idx * 2.1,
+        status: "idle"
+      };
+    });
+  }
+
+  function spawnParticles(x, y, color, count) {
+    for (var i = 0; i < count; i++) {
+      var ang = Math.random() * Math.PI * 2;
+      var spd = 70 + Math.random() * 210;
+      state.particles.push({
+        x: x,
+        y: y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 70,
+        r: 2.5 + Math.random() * 4,
+        color: color,
+        life: 0.45 + Math.random() * 0.35,
+        maxLife: 0.8
+      });
+    }
+  }
+
+  function addFloatingText(x, y, text, color) {
+    state.floatingTexts.push({ x: x, y: y, text: text, color: color, life: 1.05 });
+  }
+
+  function chooseStone(idx, timedOut) {
+    if (state.mode !== "play" || state.locked) return;
+    state.locked = true;
+
+    var chosen = timedOut ? null : state.stones[idx];
+    var ok = Boolean(chosen && chosen.label === state.question.answer);
+
+    state.stones.forEach(function (st) {
+      if (st.label === state.question.answer) st.status = "correct";
+      else if (chosen && st.idx === chosen.idx) st.status = "wrong";
+    });
+
+    var startX = 230;
+    var startY = 392;
+    var destX = chosen ? chosen.x : 340;
+    var destY = chosen ? chosen.y - 26 : 560;
+
+    state.jumpAnim = {
+      t: 0,
+      dur: 0.48,
+      sx: startX,
+      sy: startY,
+      ex: destX,
+      ey: destY,
+      ok: ok
+    };
+
+    if (ok) {
+      state.combo += 1;
+      if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+      sfx.jump(state.combo);
+      var pts = (state.question.isBoss ? 30 : 12) + state.combo * 4;
+      state.score += pts;
+      state.targetGap = Math.min(185, state.targetGap + (state.question.isBoss ? 26 : 10));
+      state.flashAlpha = 0.22;
+      state.flashColor = state.combo >= 3 ? "#f59e0b" : "#38bdf8";
+      state.feedback = "Tepat! +" + pts + " (" + state.question.explain + ")";
+      state.feedbackTimer = 1.0;
+      spawnParticles(destX, destY + 18, state.combo >= 3 ? "#fbbf24" : "#4ade80", 24);
+      addFloatingText(destX, destY - 24, "+" + pts + (state.combo >= 2 ? " KOMBO!" : ""), "#fde047");
+      state.step += 1;
+    } else {
+      state.combo = 0;
+      state.lives -= 1;
+      sfx.wrong();
+      state.targetGap = Math.max(46, state.targetGap - 46);
+      state.shake = 14;
+      state.flashAlpha = 0.3;
+      state.flashColor = "#ef4444";
+      state.feedback = (timedOut ? "Masa tamat! " : "Batu runtuh! ") + "Jawapan: " + state.question.answer + " (" + state.question.explain + ")";
+      state.feedbackTimer = 1.05;
+      spawnParticles(destX, destY + 14, "#f87171", 26);
+      addFloatingText(destX, destY - 18, timedOut ? "MASA TAMAT" : "SILAP!", "#fca5a5");
+    }
+
+    setTimeout(function () {
+      if (state.lives <= 0) {
+        endGame();
+      } else {
+        setupRound();
+      }
+    }, 980);
+  }
+
+  function startGame() {
+    sfx.unlock();
+    sfx.click();
+    state.mode = "play";
+    state.score = 0;
+    state.combo = 0;
+    state.maxCombo = 0;
+    state.lives = 3;
+    state.step = 1;
+    state.monsterGap = 145;
+    state.targetGap = 145;
+    state.particles = [];
+    state.floatingTexts = [];
+    startOverlay.classList.add("hidden");
+    endOverlay.classList.add("hidden");
+    setupRound();
+  }
+
+  function endGame() {
+    state.mode = "over";
+    sfx.gameOver();
+    document.getElementById("endScore").textContent = String(state.score);
+    document.getElementById("endCombo").textContent = state.maxCombo + "x";
+    document.getElementById("endStep").textContent = String(state.step);
+    endOverlay.classList.remove("hidden");
+  }
+
+  function getCanvasCoords(evt) {
+    var rect = canvas.getBoundingClientRect();
+    var clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+    var clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+    return {
+      x: (clientX - rect.left) * (W / rect.width),
+      y: (clientY - rect.top) * (H / rect.height)
+    };
+  }
+
+  function findStoneAt(x, y) {
+    for (var i = 0; i < state.stones.length; i++) {
+      var st = state.stones[i];
+      var by = st.y + Math.sin(state.time * 2.8 + st.bobPhase) * 6;
+      if (x >= st.x - st.w / 2 && x <= st.x + st.w / 2 && y >= by - st.h / 2 && y <= by + st.h / 2) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  canvas.addEventListener("mousemove", function (e) {
+    if (state.mode !== "play") return;
+    var pt = getCanvasCoords(e);
+    state.hoveredIdx = findStoneAt(pt.x, pt.y);
+    canvas.style.cursor = state.hoveredIdx >= 0 ? "pointer" : "default";
+  });
+
+  canvas.addEventListener("click", function (e) {
+    if (state.mode !== "play") return;
+    var pt = getCanvasCoords(e);
+    var idx = findStoneAt(pt.x, pt.y);
+    if (idx >= 0) chooseStone(idx, false);
+  });
+
+  window.addEventListener("keydown", function (e) {
+    if (e.key === "m" || e.key === "M") {
+      var m = sfx.toggleMute();
+      muteBtn.textContent = m ? "Bunyi: Senyap" : "Bunyi: Hidup";
+      return;
+    }
+    if (state.mode !== "play") return;
+    if (e.key === "1") chooseStone(0, false);
+    if (e.key === "2") chooseStone(1, false);
+    if (e.key === "3") chooseStone(2, false);
+  });
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawBackground(isBoss) {
+    var grad = ctx.createLinearGradient(0, 0, 0, H);
+    if (isBoss) {
+      grad.addColorStop(0, "#1c0826");
+      grad.addColorStop(0.55, "#3b0a33");
+      grad.addColorStop(1, "#7f1d1d");
+    } else {
+      grad.addColorStop(0, "#09152e");
+      grad.addColorStop(0.58, "#162d59");
+      grad.addColorStop(1, "#2a1847");
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    state.stars.forEach(function (st) {
+      var a = 0.45 + 0.5 * Math.sin(state.time * 2.2 + st.p);
+      ctx.fillStyle = "rgba(224,242,254," + a.toFixed(2) + ")";
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    ctx.fillStyle = isBoss ? "rgba(251,113,133,0.12)" : "rgba(147,197,253,0.11)";
+    state.clouds.forEach(function (cl) {
+      roundRect(cl.x, cl.y, cl.w, cl.h, cl.h / 2);
+      ctx.fill();
+    });
+
+    ctx.fillStyle = isBoss ? "rgba(69,10,10,0.68)" : "rgba(15,23,42,0.58)";
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    ctx.lineTo(0, 470);
+    ctx.lineTo(170, 425);
+    ctx.lineTo(350, 488);
+    ctx.lineTo(540, 430);
+    ctx.lineTo(740, 492);
+    ctx.lineTo(W, 438);
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fill();
+
+    var abyss = ctx.createLinearGradient(0, 495, 0, H);
+    abyss.addColorStop(0, "rgba(239,68,68,0)");
+    abyss.addColorStop(1, isBoss ? "rgba(239,68,68,0.45)" : "rgba(168,85,247,0.34)");
+    ctx.fillStyle = abyss;
+    ctx.fillRect(0, 495, W, H - 495);
+  }
+
+  function drawHomeIsland() {
+    var x = 165;
+    var y = 425 + Math.sin(state.time * 2.1) * 4;
+
+    ctx.fillStyle = "#475569";
+    ctx.beginPath();
+    ctx.moveTo(x - 135, y - 6);
+    ctx.lineTo(x + 125, y - 6);
+    ctx.lineTo(x + 88, y + 74);
+    ctx.lineTo(x - 16, y + 108);
+    ctx.lineTo(x - 110, y + 66);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = "#10b981";
+    roundRect(x - 138, y - 16, 266, 22, 10);
+    ctx.fill();
+  }
+
+  function drawMonster(isBoss) {
+    var mx = Math.max(58, 225 - state.monsterGap);
+    var my = 382 + Math.sin(state.time * (isBoss ? 8 : 5.5)) * 7;
+    var sc = isBoss ? 1.28 : 1.0;
+
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.scale(sc, sc);
+
+    ctx.fillStyle = isBoss ? "rgba(239,68,68,0.28)" : "rgba(244,63,94,0.2)";
+    ctx.beginPath();
+    ctx.arc(0, 0, 44, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = isBoss ? "#991b1b" : "#be123c";
+    ctx.beginPath();
+    ctx.arc(0, 0, 31, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#fde047";
+    ctx.beginPath();
+    ctx.moveTo(-18, -22);
+    ctx.lineTo(-27, -42);
+    ctx.lineTo(-5, -28);
+    ctx.moveTo(18, -22);
+    ctx.lineTo(27, -42);
+    ctx.lineTo(5, -28);
+    ctx.fill();
+
+    ctx.fillStyle = "#fef08a";
+    ctx.beginPath();
+    ctx.arc(-10, -6, 6, 0, Math.PI * 2);
+    ctx.arc(10, -6, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath();
+    ctx.arc(-8, -6, 2.8, 0, Math.PI * 2);
+    ctx.arc(12, -6, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(-13, 10, 6, 7);
+    ctx.fillRect(7, 10, 6, 7);
+    ctx.restore();
+  }
+
+  function drawPlayer() {
+    var px = 228;
+    var py = 384 + Math.sin(state.time * 4.5) * 3;
+    var rot = 0;
+
+    if (state.jumpAnim) {
+      var u = Math.min(1, state.jumpAnim.t / state.jumpAnim.dur);
+      px = state.jumpAnim.sx + (state.jumpAnim.ex - state.jumpAnim.sx) * u;
+      var arc = state.jumpAnim.ok ? Math.sin(u * Math.PI) * 118 : Math.sin(u * Math.PI) * 45 - u * u * 160;
+      py = state.jumpAnim.sy + (state.jumpAnim.ey - state.jumpAnim.sy) * u - arc;
+      rot = state.jumpAnim.ok ? Math.sin(u * Math.PI * 2) * 0.16 : u * 1.3;
+    }
+
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(rot);
+
+    if (state.combo >= 3) {
+      ctx.fillStyle = "rgba(251,191,36,0.28)";
+      ctx.beginPath();
+      ctx.arc(0, 0, 34, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = "#38bdf8";
+    roundRect(-14, -8, 28, 30, 9);
+    ctx.fill();
+
+    ctx.fillStyle = "#fde68a";
+    ctx.beginPath();
+    ctx.arc(0, -18, 13, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(3, -21, 4, 4);
+
+    ctx.fillStyle = "#ef4444";
+    roundRect(-13, -6, 26, 6, 3);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawStones() {
+    state.stones.forEach(function (st, i) {
+      var by = st.y + Math.sin(state.time * 2.8 + st.bobPhase) * 6;
+      var hover = state.hoveredIdx === i && !state.locked;
+      if (hover) by -= 6;
+
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath();
+      ctx.moveTo(st.x - st.w * 0.44, by + st.h * 0.28);
+      ctx.lineTo(st.x + st.w * 0.44, by + st.h * 0.28);
+      ctx.lineTo(st.x + st.w * 0.24, by + st.h * 0.72);
+      ctx.lineTo(st.x - st.w * 0.22, by + st.h * 0.68);
+      ctx.closePath();
+      ctx.fill();
+
+      var topColor = "#334155";
+      var borderColor = hover ? "#38bdf8" : "#94a3b8";
+      if (st.status === "correct") {
+        topColor = "#15803d";
+        borderColor = "#86efac";
+      } else if (st.status === "wrong") {
+        topColor = "#b91c1c";
+        borderColor = "#fca5a5";
+      }
+
+      ctx.fillStyle = topColor;
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = hover ? 3.5 : 2.2;
+      roundRect(st.x - st.w / 2, by - st.h / 2, st.w, st.h * 0.78, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(226,232,240,0.75)";
+      ctx.font = "700 12px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("[" + (i + 1) + "]", st.x - st.w / 2 + 11, by - st.h / 2 + 19);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 24px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(st.label, st.x, by - 6);
+    });
+    ctx.textBaseline = "alphabetic";
+  }
+
+  function drawHud() {
+    if (!state.question) return;
+    var isBoss = state.question.isBoss;
+
+    ctx.fillStyle = "rgba(15,23,42,0.78)";
+    ctx.strokeStyle = isBoss ? "rgba(248,113,113,0.75)" : "rgba(148,163,184,0.35)";
+    ctx.lineWidth = 2;
+    roundRect(24, 18, W - 48, 122, 16);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.font = "800 13px system-ui, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillStyle = isBoss ? "#fca5a5" : (state.question.kind === "AP" ? "#7dd3fc" : "#d8b4fe");
+    var tag = (isBoss ? "PUSINGAN BOS • " : "") + (state.question.kind === "AP" ? "JANJANG ARITMETIK" : "JANJANG GEOMETRI");
+    ctx.fillText(tag, 46, 44);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillText(
+      "Skor: " + state.score + "   |   Kombo: " + state.combo + "x   |   Lompatan: " + state.step + "   |   Nyawa: " + state.lives,
+      W - 140,
+      44
+    );
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 32px system-ui, sans-serif";
+    ctx.fillText(state.question.terms.join(", ") + ",  ?", W / 2, 92);
+
+    var ratio = Math.max(0, state.timeLeft / state.timeLimit);
+    roundRect(46, 114, W - 92, 11, 6);
+    ctx.fillStyle = "rgba(51,65,85,0.85)";
+    ctx.fill();
+
+    var tGrad = ctx.createLinearGradient(46, 0, W - 46, 0);
+    tGrad.addColorStop(0, "#22c55e");
+    tGrad.addColorStop(0.55, "#eab308");
+    tGrad.addColorStop(1, "#ef4444");
+    ctx.fillStyle = tGrad;
+    roundRect(46, 114, (W - 92) * ratio, 11, 6);
+    ctx.fill();
+
+    if (state.feedbackTimer > 0 && state.feedback) {
+      ctx.fillStyle = "rgba(15,23,42,0.86)";
+      roundRect(W / 2 - 230, H - 52, 460, 34, 10);
+      ctx.fill();
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "700 14px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(state.feedback, W / 2, H - 30);
+    }
+  }
+
+  var lastTs = 0;
+  function loop(ts) {
+    var dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+    lastTs = ts;
+    state.time += dt;
+
+    state.clouds.forEach(function (cl) {
+      cl.x -= cl.spd * dt;
+      if (cl.x + cl.w < -20) cl.x = W + 40;
+    });
+
+    if (state.mode === "play") {
+      state.monsterGap += (state.targetGap - state.monsterGap) * Math.min(1, dt * 5);
+      if (!state.locked) {
+        state.timeLeft -= dt;
+        if (state.timeLeft <= 0) {
+          state.timeLeft = 0;
+          chooseStone(-1, true);
+        }
+      }
+      if (state.jumpAnim) state.jumpAnim.t += dt;
+      if (state.feedbackTimer > 0) state.feedbackTimer -= dt;
+      if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 36);
+      if (state.flashAlpha > 0) state.flashAlpha = Math.max(0, state.flashAlpha - dt * 0.7);
+    }
+
+    for (var i = state.particles.length - 1; i >= 0; i--) {
+      var p = state.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 420 * dt;
+      p.life -= dt;
+      if (p.life <= 0) state.particles.splice(i, 1);
+    }
+
+    for (var f = state.floatingTexts.length - 1; f >= 0; f--) {
+      var ft = state.floatingTexts[f];
+      ft.y -= 44 * dt;
+      ft.life -= dt;
+      if (ft.life <= 0) state.floatingTexts.splice(f, 1);
+    }
+
+    ctx.save();
+    if (state.shake > 0) {
+      ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+    }
+
+    var isBoss = Boolean(state.question && state.question.isBoss && state.mode === "play");
+    drawBackground(isBoss);
+    drawHomeIsland();
+    if (state.mode === "play") {
+      drawStones();
+      drawMonster(isBoss);
+      drawPlayer();
+      drawHud();
+    } else {
+      drawMonster(false);
+      drawPlayer();
+    }
+
+    state.particles.forEach(function (p) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    state.floatingTexts.forEach(function (ft) {
+      ctx.globalAlpha = Math.max(0, ft.life);
+      ctx.fillStyle = ft.color;
+      ctx.font = "900 18px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(ft.text, ft.x, ft.y);
+    });
+    ctx.globalAlpha = 1;
+
+    if (state.flashAlpha > 0) {
+      ctx.fillStyle = state.flashColor;
+      ctx.globalAlpha = state.flashAlpha;
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+
+    requestAnimationFrame(loop);
+  }
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
